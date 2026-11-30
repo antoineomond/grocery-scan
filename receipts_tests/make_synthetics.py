@@ -2,7 +2,7 @@
 
 Usage: python3 receipts_tests/make_synthetics.py
 Needs Pillow and the DejaVu fonts. The output is deterministic (fixed random seed), so rerunning
-it reproduces the committed images. Expected results are in receipts_tests/expected_results.md.
+it reproduces the committed images. Expected results are in receipts_tests/expected_results.yaml.
 """
 import random
 from pathlib import Path

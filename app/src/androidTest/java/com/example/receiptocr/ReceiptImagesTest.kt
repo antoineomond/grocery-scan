@@ -7,12 +7,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
+import org.yaml.snakeyaml.LoaderOptions
+import org.yaml.snakeyaml.Yaml
+import org.yaml.snakeyaml.constructor.SafeConstructor
 import java.io.File
 import java.util.Locale
 
 /**
  * Runs the real OCR + parser on every photo in receipts_tests/ (packaged as test assets) and
- * compares the result with receipts_tests/expected_results.md.
+ * compares the result with receipts_tests/expected_results.yaml.
  *
  * Run on a device or emulator with: ./gradlew connectedAndroidTest
  * The OCR blocks of each image are logged under the tag "ReceiptImagesTest".
@@ -33,23 +36,28 @@ class ReceiptImagesTest(private val name: String, private val assetPath: String)
             }
         }
 
-        /** Section name → its lines ("- name - price CUR" and "Total ..."), whitespace normalized. */
+        /** "folder/name" → its expected lines, formatted like [format] so a failure shows a readable diff. */
         private val expected: Map<String, List<String>> by lazy {
-            val text = InstrumentationRegistry.getInstrumentation().context.assets
-                .open("expected_results.md").bufferedReader().use { it.readText() }
-            val sections = mutableMapOf<String, MutableList<String>>()
-            var current: MutableList<String>? = null
-            for (raw in text.lines()) {
-                val line = raw.trim().replace(Regex("""\s+"""), " ")
-                when {
-                    line.startsWith("## ") -> current = mutableListOf<String>().also { sections[line.removePrefix("## ")] = it }
-                    line.startsWith("- ") || line.startsWith("Total ") -> current?.add(line)
+            val yaml = Yaml(SafeConstructor(LoaderOptions()))
+            val root = InstrumentationRegistry.getInstrumentation().context.assets
+                .open("expected_results.yaml").use { yaml.load<Map<String, Map<String, Map<String, Any?>>>>(it) }
+            root.flatMap { (dir, receipts) ->
+                receipts.map { (name, fields) ->
+                    @Suppress("UNCHECKED_CAST")
+                    val items = (fields["items"] as List<Map<String, Any?>>? ?: emptyList()).map {
+                        ReceiptItem(it["name"].toString(), (it["price"] as Number).toDouble())
+                    }
+                    "$dir/$name" to format(Receipt(
+                        total = (fields["total"] as Number?)?.toDouble(),
+                        currency = (fields["currency"] as String?)?.let(Currency::valueOf),
+                        items = items,
+                        rows = emptyList(),
+                    ))
                 }
-            }
-            sections
+            }.toMap()
         }
 
-        /** Formats a parsed receipt the way expected_results.md writes it. */
+        /** Formats a receipt as one line per item plus a total line, to compare expected and actual. */
         fun format(receipt: Receipt): List<String> {
             val currency = receipt.currency?.let { " $it" } ?: ""
             fun price(value: Double) = String.format(Locale.US, "%.2f", value) + currency
@@ -60,7 +68,8 @@ class ReceiptImagesTest(private val name: String, private val assetPath: String)
 
     @Test
     fun matchesExpectedResult() = runBlocking {
-        val want = expected[name] ?: error("No section \"## $name\" in expected_results.md")
+        val key = assetPath.substringBeforeLast('.')
+        val want = expected[key] ?: error("No entry for $key in expected_results.yaml")
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
 

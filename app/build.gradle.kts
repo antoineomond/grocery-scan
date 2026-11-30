@@ -16,7 +16,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // The instrumented tests read the receipt photos and expected_results.md from receipts_tests/
+    // The instrumented tests read the receipt photos and expected_results.yaml from receipts_tests/
     sourceSets["androidTest"].assets.srcDir("../receipts_tests")
 
     buildTypes {
@@ -69,4 +69,6 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
+    // Reads receipts_tests/expected_results.yaml (the "android" build avoids java.beans)
+    androidTestImplementation("org.yaml:snakeyaml:1.33:android")
 }

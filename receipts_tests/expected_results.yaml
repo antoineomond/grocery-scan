@@ -1,0 +1,116 @@
+# Expected OCR results for the photos in receipts_tests/, keyed by folder then file name (without extension).
+# Each receipt has a currency (EUR or NOK, null if none), a total (null if none) and its items in order.
+
+real:
+  01_uit_mh_1:
+    currency: NOK
+    total: 134.80
+    items:
+      - { name: "0.56 Salat /varmrett ENGANGS", price: 134.80 }
+
+synthetics:
+  01_fr_clean:
+    currency: EUR
+    total: 16.79
+    items:
+      - { name: "LAIT DEMI ECREME 1L", price: 1.15 }
+      - { name: "PAIN DE MIE", price: 2.30 }
+      - { name: "BANANES 1KG", price: 1.99 }
+      - { name: "CAMEMBERT", price: 3.45 }
+      - { name: "POULET FERMIER", price: 8.90 }
+
+  02_no_clean:
+    currency: NOK
+    total: 266.60
+    items:
+      - { name: "Lettmelk 1L", price: 24.90 }
+      - { name: "Grovbrød", price: 39.90 }
+      - { name: "Gulost 500g", price: 89.90 }
+      - { name: "Epler 1.2 kg", price: 42.00 }
+      - { name: "Kyllingfilet 400g", price: 79.90 }
+
+  03_fr_photo_tilted:
+    currency: EUR
+    total: 16.79
+    items:
+      - { name: "LAIT DEMI ECREME 1L", price: 1.15 }
+      - { name: "PAIN DE MIE", price: 2.30 }
+      - { name: "BANANES 1KG", price: 1.99 }
+      - { name: "CAMEMBERT", price: 3.45 }
+      - { name: "POULET FERMIER", price: 8.90 }
+
+  04_fr_upside_down:
+    currency: EUR
+    total: 16.79
+    items:
+      - { name: "LAIT DEMI ECREME 1L", price: 1.15 }
+      - { name: "PAIN DE MIE", price: 2.30 }
+      - { name: "BANANES 1KG", price: 1.99 }
+      - { name: "CAMEMBERT", price: 3.45 }
+      - { name: "POULET FERMIER", price: 8.90 }
+
+  05_fr_exif_rot90:
+    currency: EUR
+    total: 16.79
+    items:
+      - { name: "LAIT DEMI ECREME 1L", price: 1.15 }
+      - { name: "PAIN DE MIE", price: 2.30 }
+      - { name: "BANANES 1KG", price: 1.99 }
+      - { name: "CAMEMBERT", price: 3.45 }
+      - { name: "POULET FERMIER", price: 8.90 }
+
+  06_accents:
+    currency: EUR
+    total: 8.10
+    items:
+      - { name: "Crème fraîche", price: 2.10 }
+      - { name: "Pâtes complètes", price: 1.75 }
+      - { name: "Pêches", price: 3.20 }
+      - { name: "Céleri", price: 1.05 }
+
+  07_shopping_list:
+    currency: null
+    total: null
+    items: []
+
+  08_blank:
+    currency: null
+    total: null
+    items: []
+
+  09_fr_12mp:
+    currency: EUR
+    total: 16.79
+    items:
+      - { name: "LAIT DEMI ECREME 1L", price: 1.15 }
+      - { name: "PAIN DE MIE", price: 2.30 }
+      - { name: "BANANES 1KG", price: 1.99 }
+      - { name: "CAMEMBERT", price: 3.45 }
+      - { name: "POULET FERMIER", price: 8.90 }
+
+  10_no_kr_tilted:
+    currency: NOK
+    total: 121.50
+    items:
+      - { name: "Kaffe stor", price: 32.00 }
+      - { name: "Rundstykke m/ost", price: 45.00 }
+      - { name: "Yoghurt", price: 19.50 }
+      - { name: "Vannflaske 0.5L", price: 25.00 }
+
+  11_no_offset_prices:
+    currency: NOK
+    total: 193.38
+    items:
+      - { name: "Dagens suppe", price: 65.00 }
+      - { name: "0.42 Salat ENGANGS", price: 100.38 }
+      - { name: "Kaffe", price: 28.00 }
+
+  12_no_upside_down:
+    currency: NOK
+    total: 266.60
+    items:
+      - { name: "Lettmelk 1L", price: 24.90 }
+      - { name: "Grovbrød", price: 39.90 }
+      - { name: "Gulost 500g", price: 89.90 }
+      - { name: "Epler 1.2 kg", price: 42.00 }
+      - { name: "Kyllingfilet 400g", price: 79.90 }
