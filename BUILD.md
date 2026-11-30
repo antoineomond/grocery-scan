@@ -7,7 +7,7 @@ An Android app that photographs a receipt and reads it on the device with RapidO
 app/src/main/java/com/example/receiptocr/
 ├── MainActivity.kt    camera button, photo loading (downsampling + EXIF rotation), results UI
 ├── ReceiptOcr.kt      wrapper around the RapidOCR engine
-└── ReceiptParser.kt   groups text into rows, extracts total / date / items
+└── ReceiptParser.kt   groups text into rows, extracts the items and the total (EUR / NOK)
 app/libs/OcrLibrary-1.3.0-release.aar   OCR engine + models (from RapidOcrAndroidOnnx releases)
 ```
 
@@ -128,8 +128,8 @@ file manager, and allow **"Install unknown apps"** for that app when asked.
 
 Open **Receipt OCR** and tap **Take a photo of a receipt** (opens the phone's camera app) or
 **Choose from gallery** (picks an existing photo; use this on emulators like Waydroid, which have no
-camera: `adb push receipt.jpg /sdcard/Pictures/`). The app then shows the total, the date, the detected items and
-all the recognized text.
+camera: `adb push receipt.jpg /sdcard/Pictures/`). The app then shows the total and each item with its price. The currency is guessed from
+the receipt's language: EUR for French, NOK for Norwegian.
 
 To see logs or crashes while testing:
 
@@ -142,11 +142,12 @@ adb logcat --pid=$(adb shell pidof com.example.receiptocr)
 ## Known limitations
 
 - **Accented characters:** the bundled models are PaddleOCR **PP-OCRv3 Chinese + English**.
-  Digits and plain Latin letters work, but letters like é/è/à may be misread or dropped. For French or
+  Digits and plain Latin letters work, but its character set has no æ/ø/å, ê/â/ç/ô or €: those are
+  always misread or dropped (the parser tolerates the misread € after prices). For French, Norwegian or
   other Latin-script receipts, swap in PaddleOCR's `latin` recognition model (converted to ONNX
   with `paddle2onnx`) and its dictionary file.
 - **The parser is rule-based.** Tune the regexes in `ReceiptParser.kt` (`totalRegex`,
-  `notItemRegex`, date formats) for your stores and languages.
+  `notItemRegex`, `nokHints` / `eurHints`) for your stores and languages.
 - **Debug signing.** The release build is signed with the debug key so it installs easily. Before
   publishing on Google Play, create your own keystore (`keytool -genkeypair ...`) and set it up as a
   `signingConfig` in `app/build.gradle.kts`.

@@ -13,7 +13,11 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+
+    // The instrumented tests read the receipt photos and expected_results.md from receipts_tests/
+    sourceSets["androidTest"].assets.srcDir("../receipts_tests")
 
     buildTypes {
         release {
@@ -38,6 +42,8 @@ android {
     // The .onnx models are already compressed weights; don't waste time recompressing them
     androidResources {
         noCompress += "onnx"
+        // Default pattern, plus the files in receipts_tests/ the tests don't use
+        ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:!*.mp4:!*.py"
     }
 
     compileOptions {
@@ -59,4 +65,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.exifinterface:exifinterface:1.3.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+
+    testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
 }

@@ -122,7 +122,7 @@ class MainActivity : AppCompatActivity() {
                 val elapsed = System.currentTimeMillis() - start
                 val receipt = ReceiptParser.parse(blocks)
 
-                showReceipt(receipt, elapsed)
+                showReceipt(receipt)
                 setBusy(false, if (blocks.isEmpty()) getString(R.string.no_text) else "Done in $elapsed ms")
             } catch (e: Exception) {
                 setBusy(false, "Error: ${e.message}")
@@ -130,19 +130,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showReceipt(receipt: Receipt, elapsedMs: Long) {
-        summaryText.text = buildString {
-            appendLine("Total: ${receipt.total?.let(::formatPrice) ?: "not found"}")
-            append("Date: ${receipt.date ?: "not found"}")
-        }
+    private fun showReceipt(receipt: Receipt) {
+        val currency = receipt.currency?.let { " $it" } ?: ""
+        summaryText.text = "Total: ${receipt.total?.let { formatPrice(it) + currency } ?: "not found"}"
         linesText.text = buildString {
-            if (receipt.items.isNotEmpty()) {
-                appendLine("ITEMS (${receipt.items.size})")
-                receipt.items.forEach { appendLine("${it.label.take(28).padEnd(28)} ${formatPrice(it.price)}") }
-                appendLine()
-            }
-            appendLine("ALL TEXT (${receipt.rows.size} rows, $elapsedMs ms)")
-            receipt.rows.forEach { appendLine(it) }
+            appendLine("ITEMS (${receipt.items.size})")
+            receipt.items.forEach { appendLine("${it.name.padEnd(26)} ${formatPrice(it.price)}$currency") }
         }
     }
 

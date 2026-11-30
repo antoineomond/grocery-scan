@@ -7,16 +7,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.math.atan2
 
 /** One piece of text found by the OCR, with its bounding box in image pixels. */
 data class OcrLine(
     val text: String,
     val left: Int,
+    val right: Int,
     val top: Int,
     val bottom: Int,
-    val score: Float,
+    val score: Float = 1f,
+    /** Slope of the text baseline in degrees (positive = going down to the right). */
+    val angle: Double = 0.0,
+    /** The engine had to rotate this text by 180° to read it. */
+    val upsideDown: Boolean = false,
 ) {
-    val centerY: Int get() = (top + bottom) / 2
+    val centerX: Double get() = (left + right) / 2.0
+    val centerY: Double get() = (top + bottom) / 2.0
+    val width: Int get() = right - left
     val height: Int get() = bottom - top
 }
 
@@ -49,13 +57,18 @@ object ReceiptOcr {
                     ocr.detect(bitmap, boxImg, MAX_SIDE_LEN).textBlocks
                         .filter { it.text.isNotBlank() }
                         .map { block ->
-                            val ys = block.boxPoint.map { it.y }
+                            val box = block.boxPoint   // top-left, top-right, bottom-right, bottom-left
+                            val xs = box.map { it.x }
+                            val ys = box.map { it.y }
                             OcrLine(
                                 text = block.text.trim(),
-                                left = block.boxPoint.minOf { it.x },
+                                left = xs.min(),
+                                right = xs.max(),
                                 top = ys.min(),
                                 bottom = ys.max(),
                                 score = block.charScores.takeIf { it.isNotEmpty() }?.average()?.toFloat() ?: 0f,
+                                angle = Math.toDegrees(atan2((box[1].y - box[0].y).toDouble(), (box[1].x - box[0].x).toDouble())),
+                                upsideDown = block.angleIndex == 1,
                             )
                         }
                 } finally {

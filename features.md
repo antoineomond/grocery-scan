@@ -3,4 +3,3 @@
 - [ ] Extract the following and only the following elements from the photo of a receipt:
     - [ ] the name of each item
     - [ ] its price
-- [ ] Be able to do the following both for an image
