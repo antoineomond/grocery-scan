@@ -1,0 +1,9 @@
+- the application should directly open the phone camera and launch a live stream
+- scan the list of items from a receipt from the retail store
+- look up the items online (choose the database according to the language of the item)
+- gather information from the product:
+    - picture
+    - type of food (vegetable, fruit, cheese, meat, etc.)
+- compare the list of items based on previous lists of items
+- put a smiley based on the score (food recommendation)
+- look past receipes with the score

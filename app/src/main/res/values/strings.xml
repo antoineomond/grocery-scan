@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Receipt OCR</string>
+    <string name="take_photo">Take a photo of a receipt</string>
+    <string name="pick_photo">Choose from gallery</string>
+    <string name="hint">Lay the receipt flat in good light and fill the frame with it.</string>
+    <string name="loading_models">Loading OCR models…</string>
+    <string name="processing">Reading the receipt…</string>
+    <string name="no_camera">No camera app found on this device.</string>
+    <string name="no_text">No text found. Try again with a sharper, better-lit photo.</string>
+</resources>
