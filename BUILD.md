@@ -8,6 +8,7 @@ app/src/main/java/com/example/receiptocr/
 ├── MainActivity.kt    camera button, photo loading (downsampling + EXIF rotation), results UI
 ├── ReceiptImageView.kt  the photo with the item boxes drawn over it
 ├── ReceiptOcr.kt      wrapper around the RapidOCR engine
+├── ReceiptViewModel.kt  loads the models and reads the photo; keeps the result across screen rotations
 └── ReceiptParser.kt   groups text into rows, extracts the items and the total (EUR / NOK)
 app/libs/OcrLibrary-1.3.0-release.aar   OCR engine (from RapidOcrAndroidOnnx releases)
 app/models/                             PP-OCRv6 tiny models (Apache 2.0), loaded instead of the

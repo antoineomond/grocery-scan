@@ -12,17 +12,20 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.Dispatchers
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
+
+    private val viewModel: ReceiptViewModel by viewModels()
 
     private lateinit var takePhotoButton: Button
     private lateinit var pickPhotoButton: Button
@@ -32,18 +35,19 @@ class MainActivity : AppCompatActivity() {
     private lateinit var legendText: TextView
     private lateinit var summaryText: TextView
     private lateinit var linesText: TextView
+    private var shownPhoto: Bitmap? = null
 
     /** File the camera app writes into. Kept across process death (common on low-end phones). */
     private var photoFile: File? = null
 
     private val takePicture = registerForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
         val file = photoFile
-        if (saved && file != null && file.length() > 0) processPhoto(file)
+        if (saved && file != null && file.length() > 0) viewModel.process(file)
     }
 
     // System photo picker; falls back to the file chooser on older Android versions
     private val pickPhoto = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) processPhoto(uri)
+        if (uri != null) viewModel.process(uri)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,11 +69,8 @@ class MainActivity : AppCompatActivity() {
             pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         }
 
-        // Load the models while the user frames the receipt
         lifecycleScope.launch {
-            setBusy(true, getString(R.string.loading_models))
-            ReceiptOcr.warmUp(this@MainActivity)
-            setBusy(false, getString(R.string.hint))
+            repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.state.collect(::render) }
         }
     }
 
@@ -86,52 +87,26 @@ class MainActivity : AppCompatActivity() {
         try {
             takePicture.launch(uri)
         } catch (e: ActivityNotFoundException) {
-            statusText.text = getString(R.string.no_camera)
+            viewModel.showMessage(getString(R.string.no_camera))
         }
     }
 
-    /** Copies a picked image into the app cache, so it can be decoded and its EXIF read like a camera photo. */
-    private fun processPhoto(uri: Uri) {
-        lifecycleScope.launch {
-            try {
-                val file = withContext(Dispatchers.IO) {
-                    val dir = File(cacheDir, "photos").apply { mkdirs() }
-                    File(dir, "picked.jpg").also { out ->
-                        val input = contentResolver.openInputStream(uri) ?: error("Could not open the image")
-                        input.use { src -> out.outputStream().use { src.copyTo(it) } }
-                    }
-                }
-                processPhoto(file)
-            } catch (e: Exception) {
-                setBusy(false, "Error: ${e.message}")
-            }
+    private fun render(state: UiState) {
+        setBusy(state.busy, state.status)
+        if (state.photo !== shownPhoto) {
+            shownPhoto = state.photo
+            photoView.setImageBitmap(state.photo)
         }
-    }
+        photoView.visibility = if (state.photo == null) View.GONE else View.VISIBLE
 
-    private fun processPhoto(file: File) {
-        lifecycleScope.launch {
-            setBusy(true, getString(R.string.processing))
+        val receipt = state.receipt
+        photoView.setItems(receipt?.items.orEmpty())
+        legendText.visibility = if (receipt?.items.isNullOrEmpty()) View.GONE else View.VISIBLE
+        if (receipt == null) {
             summaryText.text = ""
             linesText.text = ""
-            photoView.setItems(emptyList())
-            legendText.visibility = View.GONE
-            try {
-                val bitmap = withContext(Dispatchers.IO) { loadBitmap(file, MAX_DECODE_SIDE) }
-                photoView.setImageBitmap(bitmap)
-                photoView.visibility = View.VISIBLE
-
-                val start = System.currentTimeMillis()
-                val blocks = ReceiptOcr.recognize(this@MainActivity, bitmap)
-                val elapsed = System.currentTimeMillis() - start
-                val receipt = ReceiptParser.parse(blocks)
-
-                showReceipt(receipt)
-                photoView.setItems(receipt.items)
-                legendText.visibility = if (receipt.items.isEmpty()) View.GONE else View.VISIBLE
-                setBusy(false, if (blocks.isEmpty()) getString(R.string.no_text) else "Done in $elapsed ms")
-            } catch (e: Exception) {
-                setBusy(false, "Error: ${e.message}")
-            }
+        } else {
+            showReceipt(receipt)
         }
     }
 
@@ -155,9 +130,6 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val KEY_PHOTO_PATH = "photo_path"
-
-        /** Decode size limit: avoids out-of-memory errors with 12+ MP camera photos */
-        private const val MAX_DECODE_SIDE = 2048
 
         /** Decodes a downsampled bitmap and applies the EXIF rotation set by the camera. */
         fun loadBitmap(file: File, maxSide: Int): Bitmap {
