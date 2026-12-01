@@ -8,7 +8,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
-import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.result.PickVisualMediaRequest
@@ -29,7 +28,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var pickPhotoButton: Button
     private lateinit var statusText: TextView
     private lateinit var progress: ProgressBar
-    private lateinit var photoView: ImageView
+    private lateinit var photoView: ReceiptImageView
+    private lateinit var legendText: TextView
     private lateinit var summaryText: TextView
     private lateinit var linesText: TextView
 
@@ -55,6 +55,7 @@ class MainActivity : AppCompatActivity() {
         statusText = findViewById(R.id.statusText)
         progress = findViewById(R.id.progress)
         photoView = findViewById(R.id.photoView)
+        legendText = findViewById(R.id.legendText)
         summaryText = findViewById(R.id.summaryText)
         linesText = findViewById(R.id.linesText)
 
@@ -112,6 +113,8 @@ class MainActivity : AppCompatActivity() {
             setBusy(true, getString(R.string.processing))
             summaryText.text = ""
             linesText.text = ""
+            photoView.setItems(emptyList())
+            legendText.visibility = View.GONE
             try {
                 val bitmap = withContext(Dispatchers.IO) { loadBitmap(file, MAX_DECODE_SIDE) }
                 photoView.setImageBitmap(bitmap)
@@ -123,6 +126,8 @@ class MainActivity : AppCompatActivity() {
                 val receipt = ReceiptParser.parse(blocks)
 
                 showReceipt(receipt)
+                photoView.setItems(receipt.items)
+                legendText.visibility = if (receipt.items.isEmpty()) View.GONE else View.VISIBLE
                 setBusy(false, if (blocks.isEmpty()) getString(R.string.no_text) else "Done in $elapsed ms")
             } catch (e: Exception) {
                 setBusy(false, "Error: ${e.message}")

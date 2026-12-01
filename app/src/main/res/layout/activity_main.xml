@@ -40,14 +40,25 @@
             android:layout_marginTop="8dp"
             android:visibility="gone" />
 
-        <ImageView
+        <!-- Tall enough to see the item boxes; the page scrolls -->
+        <com.example.receiptocr.ReceiptImageView
             android:id="@+id/photoView"
             android:layout_width="match_parent"
-            android:layout_height="240dp"
+            android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:adjustViewBounds="true"
             android:contentDescription="@null"
+            android:maxHeight="560dp"
             android:scaleType="fitCenter"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/legendText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/box_legend"
+            android:textSize="13sp"
             android:visibility="gone" />
 
         <TextView

@@ -7,7 +7,18 @@ import kotlin.math.sin
 
 enum class Currency { EUR, NOK }
 
-data class ReceiptItem(val name: String, val price: Double)
+/** An axis-aligned rectangle in the pixels of the image given to the OCR. */
+data class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+    fun union(other: Box) = Box(minOf(left, other.left), minOf(top, other.top), maxOf(right, other.right), maxOf(bottom, other.bottom))
+}
+
+data class ReceiptItem(
+    val name: String,
+    val price: Double,
+    /** Where the item's label and its price were read in the photo (null when not built from OCR blocks). */
+    val nameBox: Box? = null,
+    val priceBox: Box? = null,
+)
 
 data class Receipt(
     val total: Double?,
@@ -72,57 +83,25 @@ object ReceiptParser {
         RegexOption.IGNORE_CASE,
     )
 
-    /** A row of blocks that sit on the same horizontal line, ordered left to right. */
+    /** A row of blocks (in the upright frame) that sit on the same horizontal line, in reading order. */
     private class Row(val blocks: List<OcrLine>) {
         val centerY = blocks.map { it.centerY }.average()
         val height = blocks.maxOf { it.height }
         val left = blocks.minOf { it.left }
-        val text = blocks.sortedBy { it.left }.joinToString("  ") { it.text }
+        val text = blocks.joinToString("  ") { it.text }
     }
 
-    fun parse(blocks: List<OcrLine>): Receipt {
-        val rows = groupRows(normalize(blocks))
-        val currency = detectCurrency(rows)
+    /** Turns the receipt upright: undoes a tilt of [skew] degrees, then turns it 180° if [flip]. */
+    private class Upright(skew: Double, flip: Boolean) {
+        private val cos = cos(Math.toRadians(skew))
+        private val sin = sin(Math.toRadians(skew))
+        private val sign = if (flip) -1 else 1
 
-        // The last "TOTAL ... 23,45" row is usually the amount actually paid
-        val total = rows.lastOrNull { totalRegex.containsMatchIn(it) && !notTotalRegex.containsMatchIn(it) && priceRegex.containsMatchIn(it) }
-            ?.let { parsePrice(it) }
-
-        // Items are the rows ending with a positive price, above the first total row
-        val firstTotalIndex = rows.indexOfFirst { totalRegex.containsMatchIn(it) || endOfItemsRegex.containsMatchIn(it) }
-            .let { if (it < 0) rows.size else it }
-        val items = rows.take(firstTotalIndex)
-            .filterNot { notItemRegex.containsMatchIn(it) }
-            .mapNotNull { row ->
-                val match = priceRegex.find(row) ?: return@mapNotNull null
-                val price = parsePrice(row)?.takeIf { it > 0 } ?: return@mapNotNull null
-                val name = cleanName(row.substring(0, match.range.first))
-                if (name.count { it.isLetter() } < 2) null else ReceiptItem(name, price)
-            }
-
-        return Receipt(total, currency, items, rows)
-    }
-
-    /**
-     * Puts the blocks in a frame where the receipt is upright with horizontal text rows:
-     * undoes the photo's tilt, and turns it 180° if most text was read upside down.
-     */
-    internal fun normalize(blocks: List<OcrLine>): List<OcrLine> {
-        if (blocks.isEmpty()) return blocks
-        // Wide blocks give a reliable baseline angle; fold angles into (-90°, 90°]
-        val skew = blocks.filter { it.width > 2 * it.height }
-            .map { ((it.angle + 90) % 180 + 180) % 180 - 90 }
-            .median() ?: 0.0
-        val rad = Math.toRadians(skew)
-        val upsideDown = blocks.sumOf { if (it.upsideDown) it.text.length else 0 } * 2 >
-            blocks.sumOf { it.text.length }
-        val sign = if (upsideDown) -1 else 1
-
-        return blocks.map { b ->
-            // Rotate the center by -skew around the origin; keep the box size
-            val cx = sign * (b.centerX * cos(rad) + b.centerY * sin(rad))
-            val cy = sign * (-b.centerX * sin(rad) + b.centerY * cos(rad))
-            b.copy(
+        /** Moves the block's center into the upright frame; keeps its size. */
+        fun apply(b: OcrLine): OcrLine {
+            val cx = sign * (b.centerX * cos + b.centerY * sin)
+            val cy = sign * (-b.centerX * sin + b.centerY * cos)
+            return b.copy(
                 left = (cx - b.width / 2.0).roundToInt(),
                 right = (cx + b.width / 2.0).roundToInt(),
                 top = (cy - b.height / 2.0).roundToInt(),
@@ -131,10 +110,92 @@ object ReceiptParser {
                 upsideDown = false,
             )
         }
+
+        /** The inverse of [apply] for an upright rectangle centered on ([cx], [cy]): its box in the image. */
+        fun toImage(cx: Double, cy: Double, width: Double, height: Double): Box {
+            val x = sign * (cx * cos - cy * sin)
+            val y = sign * (cx * sin + cy * cos)
+            return Box(
+                (x - width / 2).roundToInt(), (y - height / 2).roundToInt(),
+                (x + width / 2).roundToInt(), (y + height / 2).roundToInt(),
+            )
+        }
+    }
+
+    fun parse(blocks: List<OcrLine>): Receipt {
+        val upright = upright(blocks)
+        val rows = groupRows(blocks.map(upright::apply))
+        val rowTexts = rows.map { it.text }
+        val currency = detectCurrency(rowTexts)
+
+        // The last "TOTAL ... 23,45" row is usually the amount actually paid
+        val total = rowTexts.lastOrNull { totalRegex.containsMatchIn(it) && !notTotalRegex.containsMatchIn(it) && priceRegex.containsMatchIn(it) }
+            ?.let { parsePrice(it) }
+
+        // Items are the rows ending with a positive price, above the first total row
+        val firstTotalIndex = rowTexts.indexOfFirst { totalRegex.containsMatchIn(it) || endOfItemsRegex.containsMatchIn(it) }
+            .let { if (it < 0) rows.size else it }
+        val items = rows.take(firstTotalIndex)
+            .filterNot { notItemRegex.containsMatchIn(it.text) }
+            .mapNotNull { row ->
+                val match = priceRegex.find(row.text) ?: return@mapNotNull null
+                val price = parsePrice(row.text)?.takeIf { it > 0 } ?: return@mapNotNull null
+                val name = cleanName(row.text.substring(0, match.range.first))
+                if (name.count { it.isLetter() } < 2) return@mapNotNull null
+                ReceiptItem(
+                    name, price,
+                    nameBox = boxOf(row, 0 until match.range.first, upright),
+                    priceBox = boxOf(row, match.range, upright),
+                )
+            }
+
+        return Receipt(total, currency, items, rowTexts)
+    }
+
+    /**
+     * Finds how the photo is turned: the tilt of the text rows, and whether it is upside down
+     * (most text was read upside down).
+     */
+    private fun upright(blocks: List<OcrLine>): Upright {
+        // Wide blocks give a reliable baseline angle; fold angles into (-90°, 90°]
+        val skew = blocks.filter { it.width > 2 * it.height }
+            .map { ((it.angle + 90) % 180 + 180) % 180 - 90 }
+            .median() ?: 0.0
+        val flip = blocks.sumOf { if (it.upsideDown) it.text.length else 0 } * 2 >
+            blocks.sumOf { it.text.length }
+        return Upright(skew, flip)
+    }
+
+    /**
+     * The image box around the characters [range] of [row]'s text (surrounding spaces and dashes ignored).
+     * A block only partly in the range (e.g. "PAIN 2,30" read as one block) is cut in proportion to
+     * its characters, which is close enough for receipt fonts.
+     */
+    private fun boxOf(row: Row, range: IntRange, upright: Upright): Box? {
+        val text = row.text
+        var first = range.first
+        var last = minOf(range.last, text.lastIndex)
+        while (first <= last && (text[first].isWhitespace() || text[first] in "-:")) first++
+        while (last >= first && (text[last].isWhitespace() || text[last] in "-:")) last--
+        if (first > last) return null
+
+        var start = 0   // index of the block's first character in the row text
+        var box: Box? = null
+        for (b in row.blocks) {
+            val from = maxOf(first, start) - start
+            val to = minOf(last + 1, start + b.text.length) - start
+            if (from < to) {
+                val w = b.width.toDouble() / b.text.length
+                val part = upright.toImage(b.left + (from + to) * w / 2, b.centerY, (to - from) * w, b.height.toDouble())
+                box = box?.union(part) ?: part
+            }
+            start += b.text.length + 2   // the "  " between blocks
+        }
+        return box
     }
 
     /** Merges blocks that sit on the same horizontal line, then re-attaches prices to their labels. */
-    internal fun groupRows(blocks: List<OcrLine>): List<String> {
+    private fun groupRows(blocks: List<OcrLine>): List<Row> {
         val groups = mutableListOf<MutableList<OcrLine>>()
         for (block in blocks.sortedBy { it.centerY }) {
             val group = groups.lastOrNull()
@@ -144,7 +205,7 @@ object ReceiptParser {
                 groups += mutableListOf(block)
             }
         }
-        return pairOrphanPrices(groups.map(::Row))
+        return pairOrphanPrices(groups.map { Row(it.sortedBy { b -> b.left }) })
     }
 
     /**
@@ -152,7 +213,7 @@ object ReceiptParser {
      * their own. Pairs each price-only row with the next unpaired label row within one line height,
      * keeping the top-to-bottom order of both columns.
      */
-    private fun pairOrphanPrices(rows: List<Row>): List<String> {
+    private fun pairOrphanPrices(rows: List<Row>): List<Row> {
         fun isPriceOnly(r: Row) = priceOnlyRegex.matches(r.text)
         fun isLabelOnly(r: Row) = !priceRegex.containsMatchIn(r.text) && !separatorRegex.matches(r.text) &&
             r.text.any { it.isLetter() }
@@ -172,7 +233,7 @@ object ReceiptParser {
         val pairedPrices = priceForLabel.values.toSet()
         return rows.indices
             .filter { it !in pairedPrices }
-            .map { i -> priceForLabel[i]?.let { p -> rows[i].text + "  " + rows[p].text } ?: rows[i].text }
+            .map { i -> priceForLabel[i]?.let { p -> Row(rows[i].blocks + rows[p].blocks) } ?: rows[i] }
     }
 
     internal fun detectCurrency(rows: List<String>): Currency? {

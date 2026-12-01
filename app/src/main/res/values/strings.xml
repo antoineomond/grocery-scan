@@ -7,4 +7,5 @@
     <string name="processing">Reading the receipt…</string>
     <string name="no_camera">No camera app found on this device.</string>
     <string name="no_text">No text found. Try again with a sharper, better-lit photo.</string>
+    <string name="box_legend">Green boxes: item names. Black boxes: prices.</string>
 </resources>

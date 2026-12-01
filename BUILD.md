@@ -6,6 +6,7 @@ An Android app that photographs a receipt and reads it on the device with RapidO
 ```
 app/src/main/java/com/example/receiptocr/
 ├── MainActivity.kt    camera button, photo loading (downsampling + EXIF rotation), results UI
+├── ReceiptImageView.kt  the photo with the item boxes drawn over it
 ├── ReceiptOcr.kt      wrapper around the RapidOCR engine
 └── ReceiptParser.kt   groups text into rows, extracts the items and the total (EUR / NOK)
 app/libs/OcrLibrary-1.3.0-release.aar   OCR engine (from RapidOcrAndroidOnnx releases)
@@ -130,7 +131,7 @@ file manager, and allow **"Install unknown apps"** for that app when asked.
 
 Open **Receipt OCR** and tap **Take a photo of a receipt** (opens the phone's camera app) or
 **Choose from gallery** (picks an existing photo; use this on emulators like Waydroid, which have no
-camera: `adb push receipt.jpg /sdcard/Pictures/`). The app then shows the total and each item with its price. The currency is guessed from
+camera: `adb push receipt.jpg /sdcard/Pictures/`). The app then shows the total, each item with its price, and the photo with a green box on each item name and a black box on each price. The currency is guessed from
 the receipt's language: EUR for French, NOK for Norwegian.
 
 To see logs or crashes while testing:
