@@ -24,10 +24,11 @@ data class Receipt(
  */
 object ReceiptParser {
 
-    private const val AMOUNT = """-?\d{1,6}[.,]\d{2}"""
+    // PP-OCRv6 sometimes puts a space after the decimal separator: "1, 15"
+    private const val AMOUNT = """-?\d{1,6}[.,] ?\d{2}"""
     private const val CURRENCY = """(?:€|EUR|NOK|KR)"""
 
-    // The model has no "€" and reads it as some other symbol (e.g. "毛"): accept one such character
+    // Models without "€" (e.g. PP-OCRv3) read it as some other symbol (e.g. "毛"): accept one such character
     private const val JUNK = """[^\x00-\x7FÀ-ɏ]"""
 
     // A price at the end of a row: "1,20", "12.50 €", "-3,00 EUR", "kr 45,00"
@@ -192,7 +193,7 @@ object ReceiptParser {
         .trim(' ', '-', ':')
 
     private fun parsePrice(row: String): Double? =
-        priceRegex.find(row)?.groupValues?.get(1)?.replace(',', '.')?.toDoubleOrNull()
+        priceRegex.find(row)?.groupValues?.get(1)?.replace(',', '.')?.replace(" ", "")?.toDoubleOrNull()
 
     private fun List<Double>.median(): Double? = if (isEmpty()) null else sorted()[size / 2]
 }

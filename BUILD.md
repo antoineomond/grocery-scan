@@ -8,7 +8,9 @@ app/src/main/java/com/example/receiptocr/
 ├── MainActivity.kt    camera button, photo loading (downsampling + EXIF rotation), results UI
 ├── ReceiptOcr.kt      wrapper around the RapidOCR engine
 └── ReceiptParser.kt   groups text into rows, extracts the items and the total (EUR / NOK)
-app/libs/OcrLibrary-1.3.0-release.aar   OCR engine + models (from RapidOcrAndroidOnnx releases)
+app/libs/OcrLibrary-1.3.0-release.aar   OCR engine (from RapidOcrAndroidOnnx releases)
+app/models/                             PP-OCRv6 tiny models (Apache 2.0), loaded instead of the
+                                        engine's own PP-OCRv3 ones (see app/build.gradle.kts)
 ```
 
 ---
@@ -141,11 +143,12 @@ adb logcat --pid=$(adb shell pidof com.example.receiptocr)
 
 ## Known limitations
 
-- **Accented characters:** the bundled models are PaddleOCR **PP-OCRv3 Chinese + English**.
-  Digits and plain Latin letters work, but its character set has no æ/ø/å, ê/â/ç/ô or €: those are
-  always misread or dropped (the parser tolerates the misread € after prices). For French, Norwegian or
-  other Latin-script receipts, swap in PaddleOCR's `latin` recognition model (converted to ONNX
-  with `paddle2onnx`) and its dictionary file.
+- **Recognition accuracy:** the models are PaddleOCR **PP-OCRv6 tiny** (about 1.5M parameters,
+  chosen for low-end phones). Its character set covers French, Norwegian and other Latin-script
+  languages (æ/ø/å, accents, €), but being the smallest tier it still misreads some characters,
+  e.g. "fraîche" as "fraiche" or a final "S" as "s". The PP-OCRv6 small/medium models are more
+  accurate but slower; to try one, replace the files in `app/models/` (see the notes in
+  `app/build.gradle.kts`).
 - **The parser is rule-based.** Tune the regexes in `ReceiptParser.kt` (`totalRegex`,
   `notItemRegex`, `nokHints` / `eurHints`) for your stores and languages.
 - **Debug signing.** The release build is signed with the debug key so it installs easily. Before

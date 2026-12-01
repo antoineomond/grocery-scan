@@ -136,6 +136,13 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun `price with a space after the decimal comma is still a price`() {
+        val receipt = ReceiptParser.parse(layout("LAIT DEMI ECREME 1L" to "1, 15", "TOTAL" to "1, 15 EUR"))
+        assertEquals(listOf(ReceiptItem("LAIT DEMI ECREME 1L", 1.15)), receipt.items)
+        assertEquals(1.15, receipt.total!!, 0.001)
+    }
+
+    @Test
     fun `currency prefix kr is not part of the name`() {
         val receipt = ReceiptParser.parse(layout("Kaffe stor" to "kr 32,00", "Å betale" to "kr 32,00"))
         assertEquals(listOf(ReceiptItem("Kaffe stor", 32.00)), receipt.items)

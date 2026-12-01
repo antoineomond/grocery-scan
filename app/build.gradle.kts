@@ -3,6 +3,20 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// The RapidOCR library always loads its models under these PP-OCRv3 asset names. App assets win
+// over library assets of the same name, so this ships PP-OCRv6 tiny (from app/models/) instead.
+// Models: https://huggingface.co/PaddlePaddle/PP-OCRv6_tiny_det_onnx and ..._rec_onnx. The det model
+// is re-saved with ONNX IR version 8 (it is 10 upstream), the newest the bundled ONNX Runtime 1.14 reads.
+// The keys file is the rec model's character_dict (inference.yml), one character per line.
+val copyOcrModels by tasks.registering(Sync::class) {
+    from("models")
+    into(layout.buildDirectory.dir("generated/ocrModels"))
+    rename("PP-OCRv6_tiny_det.onnx", "ch_PP-OCRv3_det_infer.onnx")
+    rename("PP-OCRv6_tiny_rec.onnx", "ch_PP-OCRv3_rec_infer.onnx")
+    rename("PP-OCRv6_tiny_keys.txt", "ppocr_keys_v1.txt")
+}
+tasks.named("preBuild") { dependsOn(copyOcrModels) }
+
 android {
     namespace = "com.example.receiptocr"
     compileSdk = 35
@@ -15,6 +29,9 @@ android {
         versionName = "0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+
+    // PP-OCRv6 tiny models, renamed to the file names the OCR library loads (see copyOcrModels)
+    sourceSets["main"].assets.srcDir(copyOcrModels.map { it.destinationDir })
 
     // The instrumented tests read the receipt photos and expected_results.yaml from receipts_tests/
     sourceSets["androidTest"].assets.srcDir("../receipts_tests")
