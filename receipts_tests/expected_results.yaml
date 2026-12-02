@@ -7,6 +7,99 @@ real:
     total: 134.80
     items:
       - { name: "0.56 Salat /varmrett ENGANGS", price: 134.80 }
+  02_kiwi_1:
+    currency: NOK
+    total: 315.12
+    items:
+      - {name: "KLEMENTINER 2,368kg x kr 19,90", price: 47.12}
+      - {name: "CARLSBERG FREE 0,33L FL 5 x kr 20,40", price: 102.00}
+      - {name: "CASTELLO WHITE M/CHILI", price: 41.90}
+      - {name: "PEANØTTER 275G ELDORADO", price: 19.90}
+      - {name: "OLIVEN GRØNNE U/STEN GA", price: 41.40}
+      - {name: "TUNFISK I VANN MSC 185G", price: 21.40}
+      - {name: "OLIVEN GRØNNE U/STEN GA", price: 41.40}
+  03_eurospar_1:
+    currency: NOK
+    total: 420.27
+    items:
+      - {name: "SPAGHETTI 800G SOPPS 2 x kr 33,90", price: 67.80}
+      - {name: "REVET TOPPING FIRST PRI", price: 54.90}
+      - {name: "MELKESJOKOLADE 200G FRE", price: 32.94}
+      - {name: "CASTELLO WHITE M/CHILI", price: 49.90}
+      - {name: "BASILIKUMSAUS BARILLA", price: 29.90}
+      - {name: "RRET PORSJON 4X100G", price: 99.00}
+      - {name: "KLEMENTINER KG 1,830kg x kr 46,90", price: 85.83}
+  04_rema_1:
+    currency: NOK
+    total: 259.80
+    items:
+      - {name: "SUPERBRØD 750G BHN", price: 48.90}
+      - {name: "KJØTTBULJONG", price: 28.90}
+      - {name: "KJØTTBULJONG", price: 28.90}
+      - {name: "JEGERGRYTE", price: 34.40}
+      - {name: "BRIE", price: 34.90}
+      - {name: "CHVRE", price: 43.90}
+      - {name: "SURDEIGSBAGUETTE", price: 39.90}
+  05_extra_1:
+    currency: NOK
+    total: 456.55
+    items:
+      - {name: "BARILLA CLASSICO", price: 29.50}
+      - {name: "COOP TUNFI.OLJE 185G Antall: 2 stk 22.40 kr/stk", price: 44.80}
+      - {name: "GAEA GR.OLIV.U.STEN Antall: 2 stk 42.90 kr/stk", price: 85.80}
+      - {name: "KLEMENTIN X-TRA NETT", price: 29.90}
+      - {name: "PLASTPOSE", price: 6.75}
+      - {name: "SOPPS SPAGHETTI 500G", price: 13.90}
+      - {name: "SUPERBRØD", price: 53.50}
+      - {name: "TINE ØKONOMIPAKKE Antall: 2 stk 62.50 kr/stk", price: 125.00}
+      - {name: "XTRA MAISKORN 340G", price: 9.90}
+      - {name: "ÄNGL. 12 GG M/L", price: 57.50}
+  06_rema_2:
+    currency: NOK
+    total: 315.99
+    items:
+      - {name: "OLIVENOLJE ØKO EX", price: 73.50}
+      - {name: "TORTILLA CHESSE", price: 29.90}
+      - {name: "SPAGHETTI SOPPS", price: 13.90}
+      - {name: "SPAGHETTI SOPPS", price: 13.90}
+      - {name: "BASILIKUM SAUS", price: 24.90}
+      - {name: "MAISKORN", price: 12.90}
+      - {name: "TUNFISK I VANN", price: 17.90}
+      - {name: "TUNFISK I VANN", price: 17.90}
+      - {name: "BRIE", price: 34.90}
+      - {name: "KLEMENTINER 1,326kg x kr 19.90", price: 26.39}
+      - {name: "NORDLYSBRØD", price: 49.90}
+  07_eurospar_2:
+    currency: NOK
+    total: 121.30
+    items:
+      - {name: "PIZZA RISTORANTE SPINAC", price: 67.90}
+      - {name: "CHEVRE PR KG", price: 53.40}
+  08_rema_3:
+    currency: NOK
+    total: 288.55
+    items:
+      - {name: "PEPSI MAX U/KOFF", price: 26.40}
+      - {name: "+ Pant", price: 2.00}
+      - {name: "CHORIZO SKIVET", price: 35.90}
+      - {name: "GRILSTAD FAMILIA", price: 34.90}
+      - {name: "PROCIUTTO CRUDO", price: 70.90}
+      - {name: "POTET MANDEL 2,5 K", price: 24.90}
+      - {name: "RIDDER SKIVER TINE", price: 43.40}
+      - {name: "RIDDER SKIVER TINE", price: 43.40}
+      - {name: "BÆREPOSE 80% RESIR", price: 6.75}
+  09_eurospar_3:
+    currency: NOK
+    total: 188.70
+    items:
+      - {name: "EKTE REVET 350G SYNNØVE", price: 49.90}
+      - {name: "PIZZA RISTORANTE SPINAC", price: 67.90}
+      - {name: "PIZZA RISTORANTE MOZZAR", price: 70.90}
+  10_veita_1:
+    currency: NOK
+    total: 77.00
+    items:
+      - {name: "Div kaffesorter, varm sjokolade", price: 77.00}
 
 synthetics:
   01_fr_clean:
